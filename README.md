@@ -32,9 +32,22 @@ Frontend web adaptable; desplegament Vercel; autenticació, base de dades i arxi
 
 ## Estat actual
 
-Landing estàtica en castellà, amb disseny responsive, formulari desactivat i noindex. Tarifes, jurisdiccions, identitat legal, contingut tributari i condicions comercials pendents de validar. Àrea privada, backend i presentació telemàtica encara no implementats.
+Landing estàtica en castellà, amb disseny responsive, formulari desactivat i noindex. Tarifes, jurisdiccions, identitat legal, contingut tributari i condicions comercials pendents de validar. Àrea privada real, backend i presentació telemàtica encara no implementats. Hi ha una demostració funcional sense persistència ni autenticació.
 
 ## Previsualització local
 
 Obrir index.html al navegador, o executar `python3 -m http.server 8000` i obrir http://localhost:8000.
 
+
+## Demostració funcional (fase 0)
+
+Des del directori arrel, executa `python3 -m http.server 8000` i obre http://localhost:8000/demo/ (no obrir directament el fitxer, perquè usa mòduls JavaScript).
+
+- Diagnòstic orientatiu per a perfils ficticis: titular, serveis, intermediació, allotjaments i territori.
+- Vista client: allotjaments, resum econòmic i estat de l'expedient fictici.
+- Vista assessor: flux seqüencial amb confirmació de documentació, revisió, autorització i justificant fictici; historial temporal.
+- Cap dada real, emmagatzematge persistent, càrrega de fitxers, autenticació ni tramesa a l'AEAT.
+
+Proves de domini amb Node.js: `node --test demo/domain.test.mjs`. Sense dependències de tercers.
+
+Abans de producció: model de dades i aïllament, autenticació i MFA, permisos per rol, auditoria persistent, gestió documental privada, validació fiscal i revisió de seguretat. La demo pública no constitueix el portal privat ni un mecanisme de presentació.
