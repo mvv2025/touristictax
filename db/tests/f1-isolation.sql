@@ -32,6 +32,19 @@ do $$ begin
     raise exception 'public bucket'; end if;
 end $$;
 
+-- Test the storage lockdown even if a future developer adds a permissive policy.
+-- All grants, policies and fake object rows are rolled back at the end.
+insert into storage.objects(bucket_id,name) values
+ ('tt-vault','synthetic/test.pdf'),('tt-quarantine','synthetic/test.pdf');
+grant select,insert,update,delete on storage.objects to authenticated,anon;
+create policy tt_test_accidental_permissive on storage.objects for all to authenticated,anon using (true) with check (true);
+do $ begin
+  if (select count(*) from storage.buckets where id in ('tt-vault','tt-quarantine') and not public)<>2 then
+    raise exception 'missing or public bucket'; end if;
+  if not (select relrowsecurity from pg_class where oid='storage.objects'::regclass) then
+    raise exception 'storage.objects RLS disabled'; end if;
+end $;
+
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
 do $$ declare t text; n bigint; begin
@@ -50,6 +63,22 @@ do $$ declare t text; n bigint; begin
     raise exception 'audit access allowed';
   exception when insufficient_privilege then null; end;
 end $$;
+do $ declare n bigint; begin
+  if exists(select 1 from storage.objects where bucket_id in ('tt-vault','tt-quarantine')) then
+    raise exception 'protected storage objects visible'; end if;
+  begin
+    insert into storage.objects(bucket_id,name) values ('tt-vault','synthetic/forbidden.pdf');
+    raise exception 'protected storage insert permitted';
+  exception when insufficient_privilege then null; end;
+  update storage.objects set name='synthetic/changed.pdf' where bucket_id='tt-vault';
+  get diagnostics n = row_count;
+  if n<>0 then raise exception 'protected storage update permitted'; end if;
+  delete from storage.objects where bucket_id='tt-vault';
+  get diagnostics n = row_count;
+  if n<>0 then raise exception 'protected storage delete permitted'; end if;
+end $;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","user_metadata":{"role":"advisor","tenant_id":"20000000-0000-4000-8000-000000000002"}}',true);
+do $ begin if exists(select 1 from public.tt_properties where label='B') then raise exception 'editable metadata overrides membership'; end if; end $;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}',true);
 do $$ begin if exists(select 1 from public.tt_tenants) then raise exception 'AAL1 bypass'; end if; end $$;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","is_anonymous":true}',true);
@@ -64,7 +93,12 @@ set local role authenticated;
 do $$ begin if exists(select 1 from public.tt_properties) then raise exception 'revoked advisor retains access'; end if; end $$;
 reset role;
 set local role anon;
-do $$ begin
+do $ begin
+  if exists(select 1 from storage.objects where bucket_id in ('tt-vault','tt-quarantine')) then raise exception 'anon storage read permitted'; end if;
+  begin
+    insert into storage.objects(bucket_id,name) values ('tt-quarantine','synthetic/anon.pdf');
+    raise exception 'anon storage insert permitted';
+  exception when insufficient_privilege then null; end;
   begin
     perform 1 from public.tt_tenants;
     raise exception 'anon SELECT permitted';
