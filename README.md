@@ -51,3 +51,7 @@ Des del directori arrel, executa `python3 -m http.server 8000` i obre http://loc
 Proves de domini amb Node.js: `node --test demo/domain.test.mjs`. Sense dependències de tercers.
 
 Abans de producció: model de dades i aïllament, autenticació i MFA, permisos per rol, auditoria persistent, gestió documental privada, validació fiscal i revisió de seguretat. La demo pública no constitueix el portal privat ni un mecanisme de presentació.
+
+## F1 — Seguretat i arquitectura
+
+Vegeu [arquitectura i model d'amenaces](docs/architecture-security.md), [SQL de referència](db/f1-security-baseline.sql) i [proves d'aïllament](db/tests/f1-isolation.sql). La fase F1 està en desenvolupament: SQL no aplicat ni provat en una instància real. No utilitzar amb dades tributàries reals.
