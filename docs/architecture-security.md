@@ -57,3 +57,11 @@ Inventari de tractaments i responsabilitats (responsable/encarregat segons serve
 5. Implementar BFF i accions de rol, invitacions, autenticació/MFA, autorització de documents, auditoria d'accés, regles de flux i frontend definitiu.
 
 Documentació tècnica consultada: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/auth/auth-mfa ; https://supabase.com/docs/guides/storage/security/access-control .
+
+## CI F1 (14-12-2026)
+
+- `.github/workflows/security.yml`: proves de domini i RLS/Storage en un runner GitHub-hosted descartable; permisos contents:read; sense secrets del núvol ni desplegament.
+- `scripts/test-security-ci.sh`: crea un projecte local temporal, genera la migració amb el CLI, aplica el SQL amb l'arrencada local, executa les proves per loopback amb ON_ERROR_STOP i neteja els contenidors.
+- Les proves inclouen una política Storage permissiva sintètica per demostrar que les restriccions protegeixen els dos buckets i un JWT amb user_metadata manipulat. Tot es reverteix.
+- CLI 2.122.1 fixat com a baseline de CI (no implica última versió); dependències transitives i imatges Docker no totalment fixades encara. Verificar el primer run, advisors i tests REST/Auth reals abans de tancar F1.
+- No existeix un projecte remot TouristicTax identificat a la llista accessible. Cal escollir organització i autoritzar eventual cost abans de crear-lo. No reutilitzar cap projecte dental o de tercers.
